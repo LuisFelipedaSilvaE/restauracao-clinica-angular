@@ -195,10 +195,11 @@ export class AcolhidosLista implements OnInit {
         !busca ||
         this.normalizarTexto(acolhido.nome).includes(busca) ||
         this.normalizarTexto(acolhido.email).includes(busca) ||
-        this.normalizarTexto(acolhido.endereco.cidade).includes(busca) ||
+        this.normalizarTexto(acolhido.endereco?.cidade).includes(busca) ||
         (!!buscaNumerica &&
           (acolhido.cpf.replace(/\D/g, '').includes(buscaNumerica) ||
-            acolhido.telefone.replace(/\D/g, '').includes(buscaNumerica)));
+            (acolhido.telefone ?? '').replace(/\D/g, '').includes(buscaNumerica) ||
+            (acolhido.telefone2 ?? '').replace(/\D/g, '').includes(buscaNumerica)));
       const correspondeSituacao =
         situacao === 'todos' ||
         (situacao === 'inativo' && !acolhido.ativo) ||
@@ -320,8 +321,8 @@ export class AcolhidosLista implements OnInit {
       });
   }
 
-  private normalizarTexto(valor: string): string {
-    return valor
+  private normalizarTexto(valor: string | null | undefined): string {
+    return (valor ?? '')
       .trim()
       .toLowerCase()
       .normalize('NFD')

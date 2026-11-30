@@ -244,8 +244,9 @@ export class InternacaoForm implements OnInit {
 
     const mesmoNome =
       this.normalizarTexto(triagem.nomePossivelAcolhido) === this.normalizarTexto(acolhido.nome);
-    const mesmoTelefone =
-      triagem.telefone.replace(/\D/g, '') === acolhido.telefone.replace(/\D/g, '');
+    const mesmoTelefone = [acolhido.telefone, acolhido.telefone2].some(
+      (telefone) => telefone?.replace(/\D/g, '') === triagem.telefone.replace(/\D/g, ''),
+    );
     return !mesmoNome || !mesmoTelefone;
   });
 
@@ -309,7 +310,9 @@ export class InternacaoForm implements OnInit {
     const sugestao = this.acolhidosDisponiveis().find(
       (acolhido) =>
         this.normalizarTexto(acolhido.nome) === nomeTriagem ||
-        acolhido.telefone.replace(/\D/g, '') === telefoneTriagem,
+        [acolhido.telefone, acolhido.telefone2].some(
+          (telefone) => telefone?.replace(/\D/g, '') === telefoneTriagem,
+        ),
     );
 
     if (sugestao) {

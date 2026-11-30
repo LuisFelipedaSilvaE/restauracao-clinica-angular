@@ -15,12 +15,16 @@
 
 <div class="contents">
   <div class="hidden min-w-0 text-center text-sm text-content-secondary md:block">
-    <p class="truncate">{{ acolhido().telefone | telefone }}</p>
-    <p class="truncate text-xs">{{ acolhido().email }}</p>
+    <p class="truncate">{{ (acolhido().telefone | telefone) || 'Não informado' }}</p>
+    <p class="truncate text-xs">{{ acolhido().email || 'Não informado' }}</p>
   </div>
 
   <p class="hidden truncate text-center text-sm text-content-secondary xl:block">
-    {{ acolhido().endereco.cidade }}/{{ acolhido().endereco.estado }}
+    @if (acolhido().endereco; as endereco) {
+      {{ endereco.cidade }}/{{ endereco.estado }}
+    } @else {
+      {{ acolhido().moradorRua ? 'Em situação de rua' : 'Não informado' }}
+    }
   </p>
 
   <p-tag

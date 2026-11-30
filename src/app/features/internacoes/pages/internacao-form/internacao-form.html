@@ -128,7 +128,8 @@
                   <div class="flex min-w-0 flex-col">
                     <span class="truncate font-medium">{{ acolhido.nome }}</span>
                     <span class="truncate text-xs text-content-secondary">
-                      CPF {{ acolhido.cpf | cpf }} · {{ acolhido.telefone | telefone }}
+                      CPF {{ acolhido.cpf | cpf }} ·
+                      {{ (acolhido.telefone | telefone) || 'Telefone não informado' }}
                     </span>
                   </div>
                 </ng-template>

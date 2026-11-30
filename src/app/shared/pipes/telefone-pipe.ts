@@ -6,7 +6,7 @@ import { formatTelefone } from '../utils/telefone-formatter';
   pure: false,
 })
 export class TelefonePipe implements PipeTransform {
-  transform(value: string): string {
+  transform(value: string | null | undefined): string {
     if (!value) {
       return '';
     }

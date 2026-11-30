@@ -102,6 +102,62 @@
             />
           </form-field>
         </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <form-field label="Etnia" inputId="etnia">
+            <p-select
+              inputId="etnia"
+              formControlName="etnia"
+              [options]="etnias"
+              optionLabel="label"
+              optionValue="value"
+              appendTo="body"
+              fluid
+            />
+          </form-field>
+          <form-field label="Gênero" inputId="genero" [errorMessage]="getErrorMessage('genero')">
+            <input
+              pInputText
+              id="genero"
+              formControlName="genero"
+              placeholder="Não informado"
+              [invalid]="isInvalid('genero')"
+              autocomplete="off"
+              fluid
+            />
+          </form-field>
+          <form-field
+            label="Orientação sexual"
+            inputId="orientacaoSexual"
+            [errorMessage]="getErrorMessage('orientacaoSexual')"
+          >
+            <input
+              pInputText
+              id="orientacaoSexual"
+              formControlName="orientacaoSexual"
+              placeholder="Não informado"
+              [invalid]="isInvalid('orientacaoSexual')"
+              autocomplete="off"
+              fluid
+            />
+          </form-field>
+          <form-field
+            label="Parentesco em relação ao responsável"
+            inputId="grauParentesco"
+            required
+            [errorMessage]="getErrorMessage('grauParentesco')"
+          >
+            <input
+              pInputText
+              id="grauParentesco"
+              formControlName="grauParentesco"
+              placeholder="Ex.: filho, filha, sobrinho..."
+              [invalid]="isInvalid('grauParentesco')"
+              autocomplete="off"
+              fluid
+            />
+          </form-field>
+        </div>
       </fieldset>
 
       <p-divider />
@@ -135,7 +191,10 @@
               fluid
             >
               <ng-template #selectedItem let-responsavel>
-                <span>{{ responsavel.nome }} · CPF {{ responsavel.cpf | cpf }}</span>
+                <span
+                  >{{ responsavel.nome }} · CPF {{ responsavel.cpf | cpf
+                  }}{{ responsavel.ativo ? '' : ' · Inativo' }}</span
+                >
               </ng-template>
               <ng-template #item let-responsavel>
                 <div class="flex min-w-0 flex-col">
@@ -168,12 +227,7 @@
       <fieldset class="space-y-4">
         <legend class="font-semibold">Contato</legend>
         <div class="grid gap-4 sm:grid-cols-2">
-          <form-field
-            label="E-mail"
-            inputId="email"
-            required
-            [errorMessage]="getErrorMessage('email')"
-          >
+          <form-field label="E-mail" inputId="email" [errorMessage]="getErrorMessage('email')">
             <input
               pInputText
               id="email"
@@ -191,7 +245,6 @@
           <form-field
             label="Telefone"
             inputId="telefone"
-            required
             [errorMessage]="getErrorMessage('telefone')"
             hint="Formato: (00) 00000-0000."
           >
@@ -200,12 +253,30 @@
               id="telefone"
               name="telefone"
               formControlName="telefone"
+              pInputMask="(99) 99999-9999"
               placeholder="(00) 00000-0000"
               [invalid]="isInvalid('telefone')"
               fluid
-              pInputMask="(99) 99999-9999"
               inputmode="tel"
               autocomplete="off"
+            />
+          </form-field>
+          <form-field
+            label="Telefone fixo"
+            inputId="telefone2"
+            [errorMessage]="getErrorMessage('telefone2')"
+            hint="Formato: (00) 0000-0000. Após o DDD, o número deve começar de 2 a 5."
+          >
+            <input
+              pInputText
+              id="telefone2"
+              formControlName="telefone2"
+              pInputMask="(99) 9999-9999"
+              placeholder="(00) 0000-0000"
+              [invalid]="isInvalid('telefone2')"
+              inputmode="tel"
+              autocomplete="off"
+              fluid
             />
           </form-field>
         </div>
@@ -215,159 +286,172 @@
 
       <fieldset class="space-y-4">
         <legend class="font-semibold">Endereço</legend>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-12">
-          <form-field
-            class="sm:col-span-4"
-            label="CEP"
-            inputId="cep"
-            required
-            [errorMessage]="getErrorMessage('cep')"
-            hint="Formato: 00000-000."
-          >
-            <input
-              pInputText
-              id="cep"
-              name="cep"
-              formControlName="cep"
-              placeholder="00000-000"
-              [invalid]="isInvalid('cep')"
-              fluid
-              pInputMask="99999-999"
-              inputmode="numeric"
-              autocomplete="off"
-            />
-          </form-field>
-
-          <ng-container formGroupName="endereco">
+        <form-field label="Em situação de rua?" inputId="moradorRua">
+          <p-selectbutton
+            id="moradorRua"
+            formControlName="moradorRua"
+            [options]="situacoesMoradia"
+            optionLabel="label"
+            optionValue="value"
+            [allowEmpty]="false"
+            ariaLabelledBy="moradorRua-label"
+          />
+        </form-field>
+        @if (!acolhidoForm.controls.moradorRua.value) {
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-12">
             <form-field
-              class="sm:col-span-2"
-              label="Número"
-              inputId="numero"
+              class="sm:col-span-4"
+              label="CEP"
+              inputId="cep"
               required
-              [errorMessage]="getErrorMessage('endereco.numero')"
+              [errorMessage]="getErrorMessage('cep')"
+              hint="Formato: 00000-000."
             >
-              <p-inputnumber
+              <input
+                pInputText
+                id="cep"
+                name="cep"
+                formControlName="cep"
+                placeholder="00000-000"
+                [invalid]="isInvalid('cep')"
+                fluid
+                pInputMask="99999-999"
+                inputmode="numeric"
+                autocomplete="off"
+              />
+            </form-field>
+
+            <ng-container formGroupName="endereco">
+              <form-field
+                class="sm:col-span-2"
+                label="Número"
                 inputId="numero"
-                name="numero"
-                formControlName="numero"
-                placeholder="Nº"
-                [min]="1"
-                [max]="2147483647"
-                [maxFractionDigits]="0"
-                [useGrouping]="false"
-                [invalid]="isInvalid('endereco.numero')"
-                [ariaDescribedBy]="isInvalid('endereco.numero') ? 'numero-erro' : undefined"
-                class="block w-full min-w-0"
-                styleClass="w-full min-w-0"
-                inputStyleClass="w-full min-w-0"
-                locale="pt-BR"
-                autocomplete="off"
-              />
-            </form-field>
+                required
+                [errorMessage]="getErrorMessage('endereco.numero')"
+              >
+                <p-inputnumber
+                  inputId="numero"
+                  name="numero"
+                  formControlName="numero"
+                  placeholder="Nº"
+                  [min]="1"
+                  [max]="numeroMaximoEndereco"
+                  [maxFractionDigits]="0"
+                  [useGrouping]="false"
+                  [invalid]="isInvalid('endereco.numero')"
+                  [ariaDescribedBy]="isInvalid('endereco.numero') ? 'numero-erro' : undefined"
+                  class="block w-full min-w-0"
+                  styleClass="w-full min-w-0"
+                  inputStyleClass="w-full min-w-0"
+                  locale="pt-BR"
+                  autocomplete="off"
+                />
+              </form-field>
 
-            <form-field
-              class="sm:col-span-6"
-              label="Logradouro"
-              inputId="logradouro"
-              required
-              [errorMessage]="getErrorMessage('endereco.logradouro')"
-            >
-              <input
-                pInputText
-                id="logradouro"
-                name="logradouro"
-                formControlName="logradouro"
-                placeholder="Rua, avenida..."
-                minlength="3"
-                maxlength="250"
-                [invalid]="isInvalid('endereco.logradouro')"
-                fluid
-                autocomplete="off"
-              />
-            </form-field>
+              <form-field
+                class="sm:col-span-6"
+                label="Logradouro"
+                inputId="logradouro"
+                required
+                [errorMessage]="getErrorMessage('endereco.logradouro')"
+              >
+                <input
+                  pInputText
+                  id="logradouro"
+                  name="logradouro"
+                  formControlName="logradouro"
+                  placeholder="Rua, avenida..."
+                  minlength="3"
+                  maxlength="250"
+                  [invalid]="isInvalid('endereco.logradouro')"
+                  fluid
+                  autocomplete="off"
+                />
+              </form-field>
 
-            <form-field
-              class="sm:col-span-6"
-              label="Complemento"
-              inputId="complemento"
-              [errorMessage]="getErrorMessage('endereco.complemento')"
-            >
-              <input
-                pInputText
-                id="complemento"
-                name="complemento"
-                formControlName="complemento"
-                placeholder="Casa, apartamento..."
-                minlength="3"
-                maxlength="250"
-                [invalid]="isInvalid('endereco.complemento')"
-                fluid
-                autocomplete="off"
-              />
-            </form-field>
+              <form-field
+                class="sm:col-span-6"
+                label="Complemento"
+                inputId="complemento"
+                [errorMessage]="getErrorMessage('endereco.complemento')"
+              >
+                <input
+                  pInputText
+                  id="complemento"
+                  name="complemento"
+                  formControlName="complemento"
+                  placeholder="Casa, apartamento..."
+                  minlength="3"
+                  maxlength="250"
+                  [invalid]="isInvalid('endereco.complemento')"
+                  fluid
+                  autocomplete="off"
+                />
+              </form-field>
 
-            <form-field
-              class="sm:col-span-6"
-              label="Bairro"
-              inputId="bairro"
-              required
-              [errorMessage]="getErrorMessage('endereco.bairro')"
-            >
-              <input
-                pInputText
-                id="bairro"
-                name="bairro"
-                formControlName="bairro"
-                placeholder="Bairro"
-                minlength="3"
-                maxlength="250"
-                [invalid]="isInvalid('endereco.bairro')"
-                fluid
-                autocomplete="off"
-              />
-            </form-field>
+              <form-field
+                class="sm:col-span-6"
+                label="Bairro"
+                inputId="bairro"
+                required
+                [errorMessage]="getErrorMessage('endereco.bairro')"
+              >
+                <input
+                  pInputText
+                  id="bairro"
+                  name="bairro"
+                  formControlName="bairro"
+                  placeholder="Bairro"
+                  minlength="3"
+                  maxlength="250"
+                  [invalid]="isInvalid('endereco.bairro')"
+                  fluid
+                  autocomplete="off"
+                />
+              </form-field>
 
-            <form-field
-              class="sm:col-span-6"
-              label="Cidade"
-              inputId="cidade"
-              required
-              [errorMessage]="getErrorMessage('endereco.cidade')"
-            >
-              <input
-                pInputText
-                id="cidade"
-                name="cidade"
-                formControlName="cidade"
-                placeholder="Cidade"
-                minlength="3"
-                maxlength="250"
-                [invalid]="isInvalid('endereco.cidade')"
-                fluid
-                autocomplete="off"
-              />
-            </form-field>
+              <form-field
+                class="sm:col-span-6"
+                label="Cidade"
+                inputId="cidade"
+                required
+                [errorMessage]="getErrorMessage('endereco.cidade')"
+              >
+                <input
+                  pInputText
+                  id="cidade"
+                  name="cidade"
+                  formControlName="cidade"
+                  placeholder="Cidade"
+                  minlength="3"
+                  maxlength="250"
+                  [invalid]="isInvalid('endereco.cidade')"
+                  fluid
+                  autocomplete="off"
+                />
+              </form-field>
 
-            <form-field
-              class="sm:col-span-6"
-              label="Estado"
-              inputId="estado"
-              required
-              [errorMessage]="getErrorMessage('endereco.estado')"
-            >
-              <p-select
+              <form-field
+                class="sm:col-span-6"
+                label="Estado"
                 inputId="estado"
-                name="estado"
-                [options]="estados"
-                formControlName="estado"
-                placeholder="Selecione um estado"
-                [invalid]="isInvalid('endereco.estado')"
-                appendTo="body"
-                fluid
-              />
-            </form-field>
-          </ng-container>
-        </div>
+                required
+                [errorMessage]="getErrorMessage('endereco.estado')"
+              >
+                <p-select
+                  inputId="estado"
+                  name="estado"
+                  [options]="estados"
+                  formControlName="estado"
+                  placeholder="Selecione um estado"
+                  [invalid]="isInvalid('endereco.estado')"
+                  appendTo="body"
+                  fluid
+                />
+              </form-field>
+            </ng-container>
+          </div>
+        }
       </fieldset>
 
       <p-divider />

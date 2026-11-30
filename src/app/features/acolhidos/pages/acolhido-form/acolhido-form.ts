@@ -1,7 +1,11 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { startWith } from 'rxjs';
+import { Etnia, ETNIA_LABELS } from '../../enums/etnia';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { SyncInputMask } from '../../../../shared/directives/sync-input-mask';
 import { AutoFocusError } from '../../../../shared/directives/auto-focus-error';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, ValidatorFn } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LucideUserPlus } from '@lucide/angular';
 import { MessageService } from 'primeng/api';
@@ -37,7 +41,10 @@ import {
   comprimentoEnderecoValidator,
   NUMERO_MAXIMO_ENDERECO,
 } from '../../../../shared/validators/endereco-validator';
-import { telefoneValidator } from '../../../../shared/validators/telefone-validator';
+import {
+  normalizeTelefone,
+  telefoneValidator,
+} from '../../../../shared/validators/telefone-validator';
 import { comprimentoTextoValidator } from '../../../../shared/validators/texto-validator';
 import { integerValidator } from '../../../../shared/validators/integer-validator';
 import { ResponsaveisService } from '../../../responsaveis/services/responsaveis-service';
@@ -46,6 +53,13 @@ import { Acolhido } from '../../interfaces/acolhido';
 import { AcolhidoRequest } from '../../interfaces/acolhido-request';
 import { AcolhidoFormStateService } from '../../services/acolhido-form-state-service';
 import { AcolhidosService } from '../../services/acolhidos-service';
+
+const telefonesDistintosValidator: ValidatorFn = (control) => {
+  const telefone = normalizeTelefone(control.get('telefone')?.value);
+  const telefone2 = normalizeTelefone(control.get('telefone2')?.value);
+
+  return telefone && telefone2 && telefone === telefone2 ? { telefonesIguais: true } : null;
+};
 
 type ModoForm = 'registro' | 'atualizacao';
 
@@ -66,6 +80,7 @@ type ModoForm = 'registro' | 'atualizacao';
     InputNumberModule,
     DatePickerModule,
     SelectModule,
+    SelectButtonModule,
     DividerModule,
     SkeletonModule,
     FormField,
@@ -100,9 +115,20 @@ export class AcolhidoForm implements OnInit {
   protected readonly hoje = new Date();
   protected readonly dataMinimaNascimento = new Date(1900, 0, 1);
   protected readonly dataMaximaNascimento = calcularDataLimiteIdade(18, this.hoje);
+  private readonly responsavelAtualId = signal<number | null>(null);
   protected readonly responsaveisDisponiveis = computed(() =>
-    this.responsaveisService.responsaveis().filter((responsavel) => responsavel.ativo),
+    this.responsaveisService
+      .responsaveis()
+      .filter((responsavel) => responsavel.ativo || responsavel.id === this.responsavelAtualId()),
   );
+  protected readonly etnias = Object.entries(ETNIA_LABELS).map(([value, label]) => ({
+    value: value as Etnia,
+    label,
+  }));
+  protected readonly situacoesMoradia = [
+    { label: 'Não', value: false },
+    { label: 'Sim', value: true },
+  ];
 
   protected readonly acolhidoForm = this.fb.group({
     responsavelId: this.fb.control<number | null>(null, [Validators.required]),
@@ -115,8 +141,16 @@ export class AcolhidoForm implements OnInit {
       dataMaximaValidator(this.hoje),
       idadeMinimaValidator(18, this.hoje),
     ]),
-    email: this.fb.nonNullable.control('', [Validators.required, emailValidator]),
-    telefone: this.fb.nonNullable.control('', [Validators.required, telefoneValidator]),
+    email: this.fb.nonNullable.control('', [emailValidator]),
+    telefone: this.fb.nonNullable.control('', [telefoneValidator]),
+    telefone2: this.fb.nonNullable.control('', [telefoneValidator]),
+    etnia: this.fb.nonNullable.control(Etnia.NAO_INFORMADO),
+    genero: this.fb.nonNullable.control('', [comprimentoTextoValidator(3, Infinity, true)]),
+    orientacaoSexual: this.fb.nonNullable.control('', [
+      comprimentoTextoValidator(3, Infinity, true),
+    ]),
+    grauParentesco: this.fb.nonNullable.control('', [comprimentoTextoValidator(1, Infinity)]),
+    moradorRua: this.fb.nonNullable.control(false),
     cep: this.fb.nonNullable.control('', [
       Validators.required,
       Validators.pattern(/^\d{5}-\d{3}$/),
@@ -136,6 +170,23 @@ export class AcolhidoForm implements OnInit {
     }),
   });
 
+  constructor() {
+    this.acolhidoForm.addValidators(telefonesDistintosValidator);
+    this.acolhidoForm.controls.moradorRua.valueChanges
+      .pipe(startWith(this.acolhidoForm.controls.moradorRua.value), takeUntilDestroyed())
+      .subscribe((moradorRua) => {
+        const { cep, endereco } = this.acolhidoForm.controls;
+        if (moradorRua) {
+          cep.disable({ emitEvent: false });
+          endereco.disable({ emitEvent: false });
+        } else {
+          cep.enable({ emitEvent: false });
+          endereco.enable({ emitEvent: false });
+        }
+      });
+  }
+
+  protected readonly numeroMaximoEndereco = NUMERO_MAXIMO_ENDERECO;
   protected readonly estados = ESTADOS_BRASIL;
 
   private readonly labels: Record<string, string> = {
@@ -145,6 +196,10 @@ export class AcolhidoForm implements OnInit {
     dataNascimento: 'Data de nascimento',
     email: 'E-mail',
     telefone: 'Telefone',
+    telefone2: 'Telefone fixo',
+    genero: 'Gênero',
+    orientacaoSexual: 'Orientação sexual',
+    grauParentesco: 'Parentesco em relação ao responsável',
     cep: 'CEP',
     'endereco.logradouro': 'Logradouro',
     'endereco.numero': 'Número',
@@ -213,38 +268,62 @@ export class AcolhidoForm implements OnInit {
   }
 
   private preencherFormulario(acolhido: Acolhido): void {
+    this.responsavelAtualId.set(acolhido.responsavel.id);
     this.acolhidoForm.patchValue({
       responsavelId: acolhido.responsavel.id,
       nome: acolhido.nome,
       cpf: formatCpf(acolhido.cpf),
-      email: acolhido.email,
-      telefone: formatTelefone(acolhido.telefone),
+      email: acolhido.email ?? '',
+      moradorRua: acolhido.moradorRua ?? false,
+      telefone2: formatTelefone(acolhido.telefone2 ?? ''),
+      etnia: acolhido.etnia ?? Etnia.NAO_INFORMADO,
+      genero: acolhido.genero ?? '',
+      orientacaoSexual: acolhido.orientacaoSexual ?? '',
+      grauParentesco: acolhido.grauParentesco ?? '',
+      telefone: formatTelefone(acolhido.telefone ?? ''),
       cep: formatCep(acolhido.cep),
       dataNascimento: localDateToDate(acolhido.dataNascimento),
       endereco: {
-        logradouro: acolhido.endereco.logradouro,
-        numero: acolhido.endereco.numero,
-        bairro: acolhido.endereco.bairro,
-        cidade: acolhido.endereco.cidade,
-        estado: acolhido.endereco.estado,
-        complemento: acolhido.endereco.complemento ?? '',
+        logradouro: acolhido.endereco?.logradouro ?? '',
+        numero: acolhido.endereco?.numero ?? null,
+        bairro: acolhido.endereco?.bairro ?? '',
+        cidade: acolhido.endereco?.cidade ?? '',
+        estado: acolhido.endereco?.estado ?? null,
+        complemento: acolhido.endereco?.complemento ?? '',
       },
     });
   }
 
   protected isInvalid(campo: string): boolean {
     const control = this.acolhidoForm.get(campo);
-    return !!control && control.invalid && (control.touched || this.formSubmitted());
+    const telefoneRepetido =
+      (campo === 'telefone' || campo === 'telefone2') &&
+      this.acolhidoForm.hasError('telefonesIguais');
+    return (
+      !!control &&
+      (control.invalid || telefoneRepetido) &&
+      (control.touched || this.formSubmitted())
+    );
   }
 
   protected getErrorMessage(campo: string): string | null {
     if (!this.isInvalid(campo)) return null;
+    if (
+      (campo === 'telefone' || campo === 'telefone2') &&
+      this.acolhidoForm.hasError('telefonesIguais')
+    ) {
+      return 'Os telefones devem ser diferentes.';
+    }
     const errors = this.acolhidoForm.get(campo)?.errors;
 
     if (errors?.['required']) return `Preencha o campo ${this.labels[campo]}.`;
     if (errors?.['email']) return 'Informe um e-mail válido.';
     if (errors?.['cpfInvalido']) return 'Informe um CPF válido.';
-    if (errors?.['telefoneInvalido']) return 'Informe um telefone válido com DDD.';
+    if (errors?.['telefoneInvalido']) {
+      return campo === 'telefone2'
+        ? 'Após o DDD, o telefone fixo deve ter 8 dígitos e começar de 2 a 5.'
+        : 'Informe um telefone válido com DDD.';
+    }
     if (errors?.['dataPosteriorMaxima']) return 'A data de nascimento não pode estar no futuro.';
     if (errors?.['dataAnteriorMinima']) {
       return 'A data de nascimento não pode ser anterior a 01/01/1900.';
@@ -305,18 +384,26 @@ export class AcolhidoForm implements OnInit {
     const dados: AcolhidoRequest = {
       responsavelId: valor.responsavelId!,
       nome: valor.nome.trim(),
-      email: normalizeEmail(valor.email),
+      email: normalizeEmail(valor.email) || null,
+      moradorRua: valor.moradorRua,
+      telefone2: normalizeTelefone(valor.telefone2) || null,
+      etnia: valor.etnia,
+      genero: valor.genero.trim() || null,
+      orientacaoSexual: valor.orientacaoSexual.trim() || null,
+      grauParentesco: valor.grauParentesco.trim(),
       cpf: valor.cpf,
-      cep: valor.cep,
-      endereco: {
-        logradouro: valor.endereco.logradouro.trim(),
-        numero: valor.endereco.numero!,
-        bairro: valor.endereco.bairro.trim(),
-        cidade: valor.endereco.cidade.trim(),
-        estado: valor.endereco.estado!,
-        complemento: (valor.endereco.complemento ?? '').trim(),
-      },
-      telefone: valor.telefone,
+      cep: valor.moradorRua ? null : valor.cep,
+      endereco: valor.moradorRua
+        ? null
+        : {
+            logradouro: valor.endereco.logradouro.trim(),
+            numero: valor.endereco.numero!,
+            bairro: valor.endereco.bairro.trim(),
+            cidade: valor.endereco.cidade.trim(),
+            estado: valor.endereco.estado!,
+            complemento: (valor.endereco.complemento ?? '').trim(),
+          },
+      telefone: normalizeTelefone(valor.telefone) || null,
       dataNascimento: dateToLocalDate(valor.dataNascimento!),
     };
 

@@ -59,6 +59,22 @@
             [severity]="acolhido.ativo ? 'success' : 'secondary'"
           />
         </detail-info-field>
+        <detail-info-field label="Etnia">{{ etniaLabel() }}</detail-info-field>
+        <detail-info-field label="Gênero">{{
+          acolhido.genero || 'Não informado'
+        }}</detail-info-field>
+        <detail-info-field label="Orientação sexual">{{
+          acolhido.orientacaoSexual || 'Não informado'
+        }}</detail-info-field>
+        <detail-info-field label="Data de cadastro">
+          @if (acolhido.dataCriacao) {
+            <time [attr.datetime]="acolhido.dataCriacao">{{
+              acolhido.dataCriacao | date: 'dd/MM/yyyy HH:mm'
+            }}</time>
+          } @else {
+            Não informado
+          }
+        </detail-info-field>
       </div>
     </prontuario-section-card>
 
@@ -69,15 +85,15 @@
     >
       <div class="grid gap-x-6 gap-y-5 sm:grid-cols-2">
         <detail-info-field label="Telefone">
-          {{ acolhido.telefone | telefone }}
+          {{ (acolhido.telefone | telefone) || 'Não informado' }}
         </detail-info-field>
 
         <detail-info-field label="E-mail">
-          {{ acolhido.email }}
+          {{ acolhido.email || 'Não informado' }}
         </detail-info-field>
 
-        <detail-info-field label="CEP">
-          {{ acolhido.cep | cep }}
+        <detail-info-field label="Telefone fixo">
+          {{ (acolhido.telefone2 | telefone) || 'Não informado' }}
         </detail-info-field>
       </div>
     </prontuario-section-card>
@@ -87,23 +103,27 @@
       description="Localização informada no cadastro"
       [icon]="enderecoIcon"
     >
-      <div class="grid gap-x-6 gap-y-5 sm:grid-cols-2">
-        <detail-info-field label="Logradouro">
-          {{ acolhido.endereco.logradouro }}, {{ acolhido.endereco.numero }}
-        </detail-info-field>
-
-        <detail-info-field label="Complemento">
-          {{ acolhido.endereco.complemento || 'Não informado' }}
-        </detail-info-field>
-
-        <detail-info-field label="Bairro">
-          {{ acolhido.endereco.bairro }}
-        </detail-info-field>
-
-        <detail-info-field label="Cidade/UF">
-          {{ acolhido.endereco.cidade }}/{{ acolhido.endereco.estado }}
-        </detail-info-field>
-      </div>
+      @if (acolhido.moradorRua) {
+        <p class="text-sm text-content-secondary">Acolhido em situação de rua.</p>
+      } @else if (acolhido.endereco; as endereco) {
+        <div class="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+          <detail-info-field label="CEP">{{
+            (acolhido.cep | cep) || 'Não informado'
+          }}</detail-info-field>
+          <detail-info-field label="Logradouro"
+            >{{ endereco.logradouro }}, {{ endereco.numero }}</detail-info-field
+          >
+          <detail-info-field label="Complemento">{{
+            endereco.complemento || 'Não informado'
+          }}</detail-info-field>
+          <detail-info-field label="Bairro">{{ endereco.bairro }}</detail-info-field>
+          <detail-info-field label="Cidade/UF"
+            >{{ endereco.cidade }}/{{ endereco.estado }}</detail-info-field
+          >
+        </div>
+      } @else {
+        <p class="text-sm text-content-secondary">Endereço não informado.</p>
+      }
     </prontuario-section-card>
 
     <prontuario-section-card
@@ -115,6 +135,10 @@
         <detail-info-field label="Nome completo">
           {{ acolhido.responsavel.nome }}
         </detail-info-field>
+
+        <detail-info-field label="Grau de parentesco">{{
+          acolhido.grauParentesco || 'Não informado'
+        }}</detail-info-field>
 
         <detail-info-field label="CPF">
           {{ acolhido.responsavel.cpf | cpf }}

@@ -79,7 +79,8 @@ export class GlobalSearchService {
       [`p${id}`, `p${id.padStart(2, '0')}`].some((valor) => valor.includes(codigo)) ||
       (!!numeros &&
         (acolhido.cpf.replace(/\D/g, '').includes(numeros) ||
-          acolhido.telefone.replace(/\D/g, '').includes(numeros)))
+          (acolhido.telefone ?? '').replace(/\D/g, '').includes(numeros) ||
+          (acolhido.telefone2 ?? '').replace(/\D/g, '').includes(numeros)))
     );
   }
 
@@ -120,8 +121,8 @@ export class GlobalSearchService {
     };
   }
 
-  private normalizarTexto(valor: string): string {
-    return valor
+  private normalizarTexto(valor: string | null | undefined): string {
+    return (valor ?? '')
       .trim()
       .toLowerCase()
       .normalize('NFD')

@@ -1,3 +1,4 @@
+import { ETNIA_LABELS } from '../../../acolhidos/enums/etnia';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, Signal } from '@angular/core';
 import { ROUTER_OUTLET_DATA } from '@angular/router';
@@ -37,6 +38,10 @@ export class DadosGerais {
   protected readonly acolhido = computed<ProntuarioHeaderContent | null>(
     () => this.outletData().acolhido,
   );
+  protected readonly etniaLabel = computed(() => {
+    const etnia = this.acolhido()?.etnia;
+    return etnia ? (ETNIA_LABELS[etnia] ?? 'Não informado') : 'Não informado';
+  });
   protected readonly loading = computed(() => this.outletData().loading);
   protected readonly skeletonCards = [
     Array.from({ length: 4 }),
