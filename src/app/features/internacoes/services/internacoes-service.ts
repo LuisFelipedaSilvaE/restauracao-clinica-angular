@@ -1,3 +1,5 @@
+import { PageResponse } from '../../../shared/interfaces/page-response';
+import { InternacoesPageRequest } from '../interfaces/internacoes-page-request';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { finalize, map, Observable, of, tap } from 'rxjs';
@@ -84,6 +86,18 @@ export class InternacoesService {
         this.internalReportMovimentacaoMensal.set([]);
       }
     });
+  }
+
+  getInternacoesPaginadas(consulta: InternacoesPageRequest): Observable<PageResponse<Internacao>> {
+    let params = new HttpParams().append('sort', 'ativo,desc').append('sort', 'id,desc');
+
+    for (const [campo, valor] of Object.entries(consulta)) {
+      if (valor !== undefined && valor !== '') {
+        params = params.set(campo, valor);
+      }
+    }
+
+    return this.http.get<PageResponse<Internacao>>(this.baseAPIUrl, { params });
   }
 
   getAllInternacoes(forceRefresh = false): Observable<Internacao[]> {
