@@ -97,7 +97,7 @@ export class InternacoesService {
       }
     }
 
-    return this.http.get<PageResponse<Internacao>>(this.baseAPIUrl, { params });
+    return this.http.get<PageResponse<Internacao>>(`${this.baseAPIUrl}/search`, { params });
   }
 
   getAllInternacoes(forceRefresh = false): Observable<Internacao[]> {
